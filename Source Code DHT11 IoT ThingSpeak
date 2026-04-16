@@ -1,0 +1,61 @@
+#include "DHT.h"
+#include <ESP8266WiFi.h>
+#include <WiFiClient.h>
+#include <ThingSpeak.h>
+
+const char *ssid     = "UHAMKA-FTII";
+const char *password = "buyahamka123";
+
+WiFiClient client;
+
+unsigned long myChannelNumber = 3342212;
+const char *myWriteAPIKey     = "BRIOUUXXJWV5047S";
+
+#define DPIN 4
+DHT dht(DPIN, DHT11);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+  delay(2000);
+
+  // Hubungkan ke WiFi
+  Serial.print("Menghubungkan ke WiFi");
+  WiFi.begin(ssid, password);
+
+  // Tunggu sampai WiFi benar-benar terhubung
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nWiFi Terhubung!");
+  Serial.print("IP: ");
+  Serial.println(WiFi.localIP());
+
+  ThingSpeak.begin(client);
+}
+
+void loop() {
+  float t = dht.readTemperature();
+
+  if (isnan(t)) {
+    Serial.println("Sensor Tidak Terdeteksi!");
+    delay(2000);
+    return;
+  }
+
+  Serial.print("Suhu: ");
+  Serial.print(t);
+  Serial.println(" °C");
+
+  //Cek status pengiriman ke ThingSpeak
+  int status = ThingSpeak.writeField(myChannelNumber, 1, t, myWriteAPIKey);
+  if (status == 200) {
+    Serial.println("Data berhasil dikirim ke ThingSpeak");
+  } else {
+    Serial.print("Gagal kirim, error code: ");
+    Serial.println(status);
+  }
+
+  delay(15000);
+}
